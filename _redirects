@@ -38,8 +38,9 @@ https://shippmatesepoxy.netlify.app/* https://shippmatesepoxy.com/:splat 301!
 /faq/ /faq.html 301!
 /financing /financing.html 301!
 /financing/ /financing.html 301!
-/floor-visualizer /floor-visualizer.html 301!
-/floor-visualizer/ /floor-visualizer.html 301!
+/floor-visualizer /instant-quote.html 301!
+/floor-visualizer/ /instant-quote.html 301!
+/floor-visualizer.html /instant-quote.html 301!
 /gallery /gallery.html 301!
 /gallery/ /gallery.html 301!
 /garage-floors /garage-floors.html 301!

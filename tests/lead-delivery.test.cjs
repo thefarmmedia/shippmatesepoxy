@@ -5,16 +5,15 @@ const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 
-for (const name of fs.readdirSync(root).filter(name => name.endsWith('.html') || name === 'quote-calculator.js')) {
+for (const name of fs.readdirSync(root).filter(name => name.endsWith('.html'))) {
   const html = fs.readFileSync(path.join(root, name), 'utf8');
   const regular = html.match(/  function sendLead\(payload\)\{[\s\S]*?\n    return attempt\(1\);\n  \}/);
-  const calculator = html.match(/  async function sendLead\(payload\) \{[\s\S]*?\n    return false;\n  \}/);
-  const code = regular?.[0] || calculator?.[0];
+  const code = regular?.[0];
   if (!code) continue;
   test(name + ': only acknowledged webhook requests show success', async () => {
     let calls = 0;
     const context = vm.createContext({
-      LEAD_WEBHOOK_URL: 'https://example.invalid', WEBHOOK_URL: 'https://example.invalid',
+      LEAD_WEBHOOK_URL: 'https://example.invalid',
       console: { error() {} }, Blob,
       navigator: { sendBeacon: () => true },
       fetch: async () => { calls++; return { ok: false, status: 500 }; }
@@ -84,4 +83,34 @@ test('calculator preserves Shipp-Mates rates for all six finishes', () => {
   }
   Object.assign(state, { system: 'quartz', condition: 'rough', layout: 'complex' });
   assert.equal(context.calcEstimate().low, 3850);
+});
+
+test('Netlify recognizes the calculator fields and receives the contact preference', async () => {
+  const js = fs.readFileSync(path.join(root, 'quote-calculator.js'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'instant-quote.html'), 'utf8');
+  const form = html.match(/<form name="instant-quote"[^>]+>[\s\S]*?<\/form>/)[0];
+  assert.match(form, /data-netlify="true"/);
+  assert.match(form, /netlify-honeypot="bot-field"/);
+  assert.doesNotMatch(js, /leadconnectorhq/);
+  const payload = js.split('const payload = {')[1].split('};')[0];
+  for (const [, key] of payload.matchAll(/^      (\w+)[:,]/gm)) {
+    assert.ok(form.includes('name="' + key + '"'), key);
+  }
+  const time = 'Tue 4–6 & Sat morning';
+  let response = { ok: false };
+  const context = vm.createContext({ URLSearchParams, fetch: async (url, options) => {
+    assert.equal(url, '/');
+    assert.equal(options.method, 'POST');
+    const body = new URLSearchParams(options.body);
+    assert.equal(body.get('form-name'), 'instant-quote');
+    assert.equal(body.get('best_time_to_contact'), time);
+    return response;
+  }});
+  vm.runInContext(js.slice(js.indexOf('async function submitCalculatorLead'), js.indexOf('function showResult')), context);
+  const submit = () => context.submitCalculatorLead({ best_time_to_contact: time });
+  assert.equal(await submit(), false);
+  response = { ok: true, redirected: true };
+  assert.equal(await submit(), false);
+  response = { ok: true, redirected: false };
+  assert.equal(await submit(), true);
 });

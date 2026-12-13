@@ -3,7 +3,6 @@
   if (!root) return;
 
   root.innerHTML = `
-    <p class="color-banner" id="calculatorColor" hidden>Selected floor color <strong id="calculatorColorName"></strong></p>
     <div class="calc-panel" id="step1Panel">
       <div class="steps-bar" aria-label="Calculator progress">
         <div class="step-item active" id="step1Item">Step 1: Project Details</div>
@@ -116,13 +115,7 @@
             </div>
             <div class="calculator-field">
               <label for="bestContactTime">Best time to contact you (optional)</label>
-              <select id="bestContactTime" name="best_time_to_contact">
-                <option value="">Select a time</option>
-                <option value="Morning (8 AM – noon)">Morning (8 AM – noon)</option>
-                <option value="Afternoon (noon – 5 PM)">Afternoon (noon – 5 PM)</option>
-                <option value="Evening (after 5 PM)">Evening (after 5 PM)</option>
-                <option value="Any time">Any time</option>
-              </select>
+              <input type="text" id="bestContactTime" name="best_time_to_contact" maxlength="120" placeholder="e.g. Weekdays after 4 PM"/>
             </div>
           </div>
           <div class="sms-note" id="calculatorSmsNote">By submitting this form, you agree to receive SMS messages from Shipp-Mates Epoxy of the Ozarks regarding your estimate request, appointment scheduling, and project updates. Message and data rates may apply. Reply STOP to unsubscribe.</div>
@@ -178,14 +171,6 @@
     </aside>
   `;
   const field = id => root.querySelector('#' + id);
-
-  // ── FLOOR COLOR FROM EXISTING CALCULATOR LINKS ────────────────────────────────────────────────────
-  const visualizerColor = new URLSearchParams(location.search).get('color') || '';
-  if (visualizerColor) {
-    field('calculatorColorName').textContent = visualizerColor.replaceAll('-', ' ');
-    field('calculatorColor').hidden = false;
-  }
-  const WEBHOOK_URL = 'https://services.leadconnectorhq.com/hooks/T8pqPmxbWrTDWfYiPoM4/webhook-trigger/1c87b78f-c8d0-424b-ae73-ca2810e3ede7';
 
   const state = {
     type: 'garage',
@@ -327,7 +312,7 @@
       phone,
       email,
       zip,
-      best_time_to_contact: field('bestContactTime').value,
+      best_time_to_contact: field('bestContactTime').value.trim(),
       sms_consent: true,
       sms_consent_text: field('calculatorSmsNote').textContent.trim(),
       source: 'Shipp-Mates Epoxy of the Ozarks Instant Calculator',
@@ -335,7 +320,6 @@
       project_type: state.type,
       sqft: est.sqft,
       coating_system: state.system,
-      selected_floor_color: visualizerColor,
       concrete_condition: state.condition,
       project_layout: state.layout,
       low_estimate: est.low,
@@ -353,7 +337,7 @@
     try {
       const botField = field('calculatorBotField');
       if (botField.value) throw new Error('Honeypot field was filled');
-      if (!await sendLead(payload)) throw new Error('Lead delivery unconfirmed');
+      if (!await submitCalculatorLead(payload)) throw new Error('Lead delivery unconfirmed');
     } catch (err) {
       console.error('Calculator submission failed:', err);
       error.innerHTML = 'We couldn’t confirm your request. Your details are still here. Please try again or <a href="tel:4172556890">call 417-255-6890</a>.';
@@ -370,24 +354,18 @@
   }
 
   // ── LEAD DELIVERY ─────────────────────────────────────────────────────────
-  async function sendLead(payload) {
-    const body = JSON.stringify(payload);
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      try {
-        const res = await fetch(WEBHOOK_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: body,
-          signal: globalThis.AbortSignal?.timeout?.(12000),
-          keepalive: true
-        });
-        if (res.ok) return true;
-        console.error('Lead webhook responded ' + res.status);
-      } catch (err) {
-        console.error('Lead webhook attempt ' + attempt + ' failed:', err);
-      }
-    }
-    return false;
+  async function submitCalculatorLead(payload) {
+    const response = await fetch('/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        'form-name': 'instant-quote',
+        'bot-field': '',
+        ...payload
+      }).toString(),
+      signal: globalThis.AbortSignal?.timeout?.(15000)
+    });
+    return response.ok && !response.redirected;
   }
 
   function showResult(est) {
