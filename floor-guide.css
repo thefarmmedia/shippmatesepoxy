@@ -1,0 +1,14 @@
+.floor-links {display:flex;flex-wrap:wrap;justify-content:center;gap:8px 28px;padding:16px;background:#111;border-bottom:1px solid #333}
+.floor-links a,.project-list a,.prose p a,.sec .inner p a {color:#92ceff;text-decoration:underline;text-underline-offset:3px}
+.floor-links a,.project-list a {display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+#project-notes {max-width:1300px;margin:auto;padding:42px 5%;scroll-margin-top:140px}
+#project-notes h2 {font:400 clamp(34px,4vw,54px)/1.1 var(--font-d);margin-bottom:20px}
+.project-list {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.project-list img {width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:center 65%;border-radius:8px}
+.project-list h3 {font:700 26px/1.15 var(--font-c);margin:18px 0 10px}
+.project-list p,.sec .inner>p:not([class]) {color:#ccc;font-size:16px;line-height:1.65;max-width:760px;margin-bottom:12px}
+@media(max-width:760px){
+  .project-list {grid-template-columns:1fr}
+  .floor-links {gap:4px 16px}
+  .sec .inner>div[style*="repeat(3,1fr)"] {grid-template-columns:1fr!important}
+}

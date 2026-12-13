@@ -129,7 +129,7 @@
     <div class="result-card" id="resultCard" tabindex="-1">
       <div class="result-summary">
         <h2 class="result-label">Estimated Ballpark Investment</h2>
-        <div class="result-range" id="resultRange">$0 – $0</div>
+        <div class="result-range" id="resultRange"></div>
         <p class="result-desc" id="resultDesc"></p>
 
         <div class="result-includes">
@@ -204,9 +204,8 @@
       return;
     }
 
-    const est = calcEstimate();
-    preview.textContent = `$${est.low.toLocaleString()} – $${est.high.toLocaleString()}`;
-    overlay.textContent = 'Locked — unlock below to reveal';
+    preview.textContent = '•••• – ••••';
+    overlay.textContent = 'Enter your contact details in step 2 to unlock';
   }
 
   const SYSTEMS = {
@@ -222,9 +221,7 @@
     const sqft = state.sqft || 0;
     const sys = SYSTEMS[state.system] || SYSTEMS.flake;
 
-    // Concrete condition and layout do not push the quote past the published
-    // range for the system. They lift the bottom of that range toward the top,
-    // so the estimate always stays inside the advertised per-sq-ft pricing.
+    // Condition and layout narrow the range from below.
     let shift = 0;
     if (state.condition === 'average' || state.condition === 'unknown') shift += 0.25;
     if (state.condition === 'rough') shift += 0.50;
@@ -423,6 +420,8 @@
     step.textContent = 'Step 2: Unlock Price 🔒';
     field('step2Panel').style.display = 'none';
     field('resultCard').classList.remove('show');
+    field('resultRange').textContent = '';
+    field('resultDesc').textContent = '';
     field('calculatorInfo').hidden = false;
 
     const preview = field('previewRange');

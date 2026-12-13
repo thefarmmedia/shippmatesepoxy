@@ -65,3 +65,33 @@ test('homepage directs readers to actual guides and current business evidence', 
     assert.ok(html.includes('href="/' + guide + '.html" class="bc-lnk"'), guide);
   }
 });
+
+test('public pages contain no dollar amounts and the preview never computes a price', () => {
+  for (const file of files) {
+    assert.doesNotMatch(fs.readFileSync(path.join(root, file), 'utf8'), /(?:\$|&#36;|&dollar;)\s*\d|priceRange/i, file);
+  }
+  const js = fs.readFileSync(path.join(root, 'quote-calculator.js'), 'utf8');
+  assert.doesNotMatch(js.slice(js.indexOf('function updateCalc'), js.indexOf('const SYSTEMS')), /calcEstimate\(/);
+});
+
+test('local services share one business and all site links resolve', () => {
+  const docs = new Map(files.map(name => [name, fs.readFileSync(path.join(root, name), 'utf8')]));
+  const reached = new Set();
+  for (const [name, html] of docs) {
+    const data = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1]));
+    const business = data.filter(d => d['@type'] === 'HomeAndConstructionBusiness');
+    assert.equal(business.length, 1, name);
+    const services = data.filter(d => d['@type'] === 'Service');
+    assert.ok(services.length <= 1, name);
+    for (const service of services) assert.equal(service.provider['@id'], business[0]['@id']);
+    for (const [, href] of html.matchAll(/<a [^>]*?href="([^"]*)"/g)) {
+      if (/^(https?:|tel:|mailto:|javascript:)/.test(href)) continue;
+      const [url, id] = href.split('#');
+      const target = url === '/' ? 'index.html' : url.replace(/^\//, '') || name;
+      assert.ok(docs.has(target), name + ' links to ' + href);
+      if (id) assert.ok(docs.get(target).includes('id="' + id + '"'), name + ' links to ' + href);
+      if (target !== name) reached.add(target);
+    }
+  }
+  assert.deepEqual(files.filter(f => !reached.has(f)), []);
+});
