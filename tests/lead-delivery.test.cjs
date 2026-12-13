@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 
-for (const name of fs.readdirSync(root).filter(name => name.endsWith('.html'))) {
+for (const name of fs.readdirSync(root).filter(name => name.endsWith('.html') || name === 'quote-calculator.js')) {
   const html = fs.readFileSync(path.join(root, name), 'utf8');
   const regular = html.match(/  function sendLead\(payload\)\{[\s\S]*?\n    return attempt\(1\);\n  \}/);
   const calculator = html.match(/  async function sendLead\(payload\) \{[\s\S]*?\n    return false;\n  \}/);
@@ -67,3 +67,21 @@ for (const name of fs.readdirSync(root).filter(name => name.endsWith('.html'))) 
 }
 
 function originForTest(name) { return 'https://shippmatesepoxy.com/' + name; }
+
+test('calculator preserves Shipp-Mates rates for all six finishes', () => {
+  const js = fs.readFileSync(path.join(root, 'quote-calculator.js'), 'utf8');
+  const state = { sqft: 500, condition: 'good', layout: 'standard' };
+  const context = vm.createContext({ state });
+  vm.runInContext(js.slice(js.indexOf('const SYSTEMS'), js.indexOf('function proceedToUnlock')), context);
+  const ranges = {
+    flake: [3000, 3750], quartz: [3000, 4000], metallic: [7000, 8000],
+    acid: [2500, 3000], grindseal: [2000, 2500], outdoor: [4000, 4500]
+  };
+  for (const [system, expected] of Object.entries(ranges)) {
+    state.system = system;
+    const { low, high } = context.calcEstimate();
+    assert.deepEqual([low, high], expected);
+  }
+  Object.assign(state, { system: 'quartz', condition: 'rough', layout: 'complex' });
+  assert.equal(context.calcEstimate().low, 3850);
+});
