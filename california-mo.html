@@ -143,6 +143,7 @@ button.hamburger{background:none;border:none;color:inherit;font:inherit;cursor:p
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"Concrete Floor Coating in California, MO","description":"Epoxy and polyaspartic floor coating services for homes and businesses in California, Missouri.","serviceType":"Concrete Floor Coating in California, MO","url":"https://shippmatesepoxy.com/california-mo.html","provider":{"@id":"https://shippmatesepoxy.com/#business"},"areaServed":{"@type":"Place","name":"Lake of the Ozarks Region, Missouri"},"@id":"https://shippmatesepoxy.com/california-mo.html#service"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://shippmatesepoxy.com/"},{"@type":"ListItem","position":2,"name":"Service Areas","item":"https://shippmatesepoxy.com/contact.html"},{"@type":"ListItem","position":3,"name":"California, MO","item":"https://shippmatesepoxy.com/california-mo.html"}]}</script>
+<script defer src="/estimate-request.js"></script>
 </head>
 <body>
 <div class="topbar"><div class="topbar-l"><span>&#128222; <a href="tel:4172556890">417-255-6890</a></span><span style="opacity:.5">|</span><span>&#9993; <a href="mailto:shippmatesepoxy@gmail.com">shippmatesepoxy@gmail.com</a></span></div></div>
@@ -176,6 +177,8 @@ button.hamburger{background:none;border:none;color:inherit;font:inherit;cursor:p
       <div class="fg"><label for="f-email">Email</label><input type="email" placeholder="you@email.com" id="f-email"/></div>
       <div class="fg"><label for="f-service">Service</label><select id="f-service"><option value="">Select...</option><option>Garage Floor</option><option>Basement/ManCave</option><option>Metallic Epoxy</option><option>Acid Staining</option><option>Patio/Outdoor</option><option>Commercial</option><option>Other</option></select></div>
       <div class="fg"><label for="f-project-details">Project Details</label><textarea placeholder="Tell us about your floor..." id="f-project-details"></textarea></div>
+      <div class="fg"><label for="estimate-time-1">Best time to contact you (optional)</label><input type="text" id="estimate-time-1" maxlength="120" placeholder="e.g. Weekdays after 4 PM"/></div>
+      <div hidden><label>Leave empty <input name="bot-field" autocomplete="off" tabindex="-1"/></label></div>
       <button class="btn btn-red fsub" onclick="submitForm(this)">Submit Quote Request</button>
       <p class="fnote">&#128274; Private. No spam. Response within 1 business day.</p>
     </div></div>
@@ -208,86 +211,7 @@ button.hamburger{background:none;border:none;color:inherit;font:inherit;cursor:p
 document.getElementById("hbtn").addEventListener("click",function(){document.getElementById("mmenu").classList.toggle("open");});
 var obs=new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting){x.target.classList.add("vis");obs.unobserve(x.target);}});},{threshold:0.08});
 document.querySelectorAll(".rev").forEach(function(r){obs.observe(r);});
-function submitForm(btn){
-    var box = leadFormBox(btn);
-    var fields = {};
-    box.querySelectorAll('.fg').forEach(function(g){
-      var lab = g.querySelector('label');
-      var el  = g.querySelector('input,select,textarea');
-      if (!lab || !el) return;
-      fields[lab.textContent.trim()] = (el.value || '').trim();
-    });
-    function find(re){
-      var k = Object.keys(fields).filter(function(k){ return re.test(k); })[0];
-      return k ? fields[k] : '';
-    }
-    var first = find(/first/i), last = find(/last/i);
-    var phone = find(/phone/i), email = find(/e-?mail/i);
-    if (!first && !last){ alert('Please enter your name so we know who to contact.'); return; }
-    if (!phone && !email){ alert('Please add a phone number or email so we can reach you.'); return; }
 
-    var label = btn ? btn.textContent : '';
-    if (btn){ btn.disabled = true; btn.textContent = 'Sending...'; }
-
-    var payload = {
-      firstName: first,
-      lastName: last,
-      name: (first + ' ' + last).trim(),
-      phone: phone,
-      email: email,
-      city_zip: find(/city|zip|postal/i) || (box.dataset ? box.dataset.serviceCity || '' : ''),
-      service: find(/service|coating system/i),
-      sqft: find(/square|sq ?ft|footage|garage size/i),
-      notes: find(/detail|project|message|tell us|floor condition/i),
-      source: 'Shipp-Mates Epoxy of the Ozarks Website Quote Form',
-      page: window.location.href,
-      page_title: document.title,
-      all_fields: fields
-    };
-
-    sendLead(payload).then(function(sent){
-      if (btn){ btn.disabled = false; btn.textContent = label; }
-      if (sent){
-        alert("Thank you! We'll be in touch within 1 business day.\n\nFor immediate help call 417-255-6890");
-      } else {
-        alert("We couldn't send your request. Please call 417-255-6890 or email shippmatesepoxy@gmail.com.");
-      }
-    });
-  }
-
-  function leadFormBox(btn){
-    var el = btn;
-    while (el && el !== document.body){
-      if (el.querySelectorAll && el.querySelectorAll('.fg').length >= 3) return el;
-      el = el.parentElement;
-    }
-    return document.body;
-  }
-
-  var LEAD_WEBHOOK_URL = 'https://services.leadconnectorhq.com/hooks/T8pqPmxbWrTDWfYiPoM4/webhook-trigger/1c87b78f-c8d0-424b-ae73-ca2810e3ede7';
-
-  function sendLead(payload){
-    var body = JSON.stringify(payload);
-    function attempt(n){
-      return fetch(LEAD_WEBHOOK_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: body,
-        keepalive: true
-      }).then(function(res){
-        if (res.ok) return true;
-        console.error('Lead webhook responded ' + res.status);
-        return n < 2 ? attempt(n + 1) : beacon();
-      }).catch(function(err){
-        console.error('Lead webhook attempt ' + n + ' failed:', err);
-        return n < 2 ? attempt(n + 1) : beacon();
-      });
-    }
-    // A queued beacon cannot confirm delivery. Keep the form available
-    // for retry unless the webhook actually acknowledges the request.
-    function beacon(){ return false; }
-    return attempt(1);
-  }
 
   // Keyboard support for click-only widgets (Enter / Space activate, same as a button).
   document.addEventListener('keydown', function(e){

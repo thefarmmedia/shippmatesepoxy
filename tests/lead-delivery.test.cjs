@@ -5,32 +5,42 @@ const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 
+const shared = fs.readFileSync(path.join(root,'estimate-request.js'),'utf8');
 for (const name of fs.readdirSync(root).filter(name => name.endsWith('.html'))) {
   const html = fs.readFileSync(path.join(root, name), 'utf8');
-  const regular = html.match(/  function sendLead\(payload\)\{[\s\S]*?\n    return attempt\(1\);\n  \}/);
-  const code = regular?.[0];
-  if (!code) continue;
-  test(name + ': only acknowledged webhook requests show success', async () => {
-    let calls = 0;
-    const context = vm.createContext({
-      LEAD_WEBHOOK_URL: 'https://example.invalid',
-      console: { error() {} }, Blob,
-      navigator: { sendBeacon: () => true },
-      fetch: async () => { calls++; return { ok: false, status: 500 }; }
-    });
-    vm.runInContext(code, context);
-    assert.equal(await context.sendLead({ name: 'Test' }), false);
-    assert.equal(calls, 2);
-    calls = 0;
-    context.fetch = async () => { calls++; throw new Error('Network failure'); };
-    assert.equal(await context.sendLead({ name: 'Test' }), false);
-    assert.equal(calls, 2);
-    context.fetch = async () => ({ ok: true });
-    assert.equal(await context.sendLead({ name: 'Test' }), true);
+  test(name + ': lead entry points load the correct Netlify handler', () => {
+    assert.doesNotMatch(html,/leadconnectorhq/);
+    if (html.includes('submitForm(this)') || html.includes('submitPhotoRequest()')) {
+      assert.ok(html.includes('src="/estimate-request.js"'));
+      assert.ok(html.includes('id="estimate-time-1"'));
+    }
+    if (html.includes('data-quote-calculator')) assert.ok(html.includes('src="/quote-calculator.js"'));
   });
-
-  const submit = html.match(/function submitForm\(btn\)\s*\{[\s\S]*?(?=\n\s*function leadFormBox)/)?.[0];
-  if (!submit) continue;
+}
+test('exactly two Netlify form declarations', () => {
+  const forms = fs.readdirSync(root).filter(f=>f.endsWith('.html')).flatMap(f =>
+    [...fs.readFileSync(path.join(root,f),'utf8').matchAll(/<form name="([^"]+)"[^>]+data-netlify="true"/g)].map(m=>m[1]));
+  assert.deepEqual(forms.sort(), ['estimate-request','instant-quote']);
+});
+test('estimate submissions require Netlify acceptance', async () => {
+  let sent;
+  const context = vm.createContext({ URLSearchParams, fetch: async (url, options) => {
+    sent = new URLSearchParams(options.body);
+    return { ok: false };
+  }});
+  vm.runInContext(shared, context);
+  assert.equal(await context.sendEstimate({best_time_to_contact:'Tue & Wed'}),false);
+  assert.equal(sent.get('form-name'),'estimate-request');
+  assert.equal(sent.get('best_time_to_contact'),'Tue & Wed');
+  context.fetch = async () => { throw Error('Offline'); };
+  assert.equal(await context.sendEstimate({}), false);
+  context.fetch = async () => ({ ok:true });
+  assert.equal(await context.sendEstimate({}), true);
+  assert.equal(await context.sendEstimate({'bot-field':'spam'}), false);
+});
+{
+  const submit = shared.slice(0,shared.indexOf('function leadFormBox'));
+  const name = 'contact.html';
   test(name + ': the form distinguishes failed delivery from accepted delivery', async () => {
     const fields = { 'First Name': 'Test', Phone: '417-555-0100', 'Garage Size': '2-Car Garage', 'Floor Condition': 'Cracks near the door' };
     const box = {
@@ -45,7 +55,7 @@ for (const name of fs.readdirSync(root).filter(name => name.endsWith('.html'))) 
     const context = vm.createContext({
       document: { title: 'Garage Floors' }, window: { location: { href: originForTest(name) } },
       leadFormBox: () => box, alert: message => alerts.push(message),
-      sendLead: async data => { payload = data; return accepted; }
+      sendEstimate: async data => { payload = data; return accepted; }
     });
     vm.runInContext(submit, context);
     const button = { textContent: 'Request Quote', disabled: false };

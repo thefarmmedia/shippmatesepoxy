@@ -352,7 +352,6 @@ li{min-width:0}
       .ps-img-wrap{min-height:260px}
       .ps-content{padding:36px 22px}
     }
-  
 .nav-links li.areas-drop{position:relative}
 .nav-links li.areas-drop>a{cursor:pointer}
 .nav-links li.areas-drop .caret{margin-left:4px;display:inline-block}
@@ -403,6 +402,7 @@ button.hamburger{background:none;border:none;color:inherit;font:inherit;cursor:p
 <link rel="stylesheet" href="/quote-calculator.css"/>
 <script defer src="/quote-calculator.js"></script>
 <link rel="stylesheet" href="/floor-guide.css"/>
+<script defer src="/estimate-request.js"></script>
 </head>
 <body>
 
@@ -512,6 +512,8 @@ button.hamburger{background:none;border:none;color:inherit;font:inherit;cursor:p
       </div>
       <div class="fg"><label for="f-your-city-zip">Your City / Zip</label><input type="text" placeholder="Osage Beach, MO or 65065" id="f-your-city-zip"/></div>
       <div class="fg"><label for="f-tell-us-about-your-project">Tell Us About Your Project</label><textarea placeholder="Current floor condition, cracks, project goals..." id="f-tell-us-about-your-project"></textarea></div>
+      <div class="fg"><label for="estimate-time-1">Best time to contact you (optional)</label><input type="text" id="estimate-time-1" maxlength="120" placeholder="e.g. Weekdays after 4 PM"/></div>
+      <div hidden><label>Leave empty <input name="bot-field" autocomplete="off" tabindex="-1"/></label></div>
       <button class="btn btn-red fsub" onclick="submitForm(this)">Submit Free Quote Request →</button>
       <p class="fnote">🔒 Private &amp; secure. No spam. Response within 1 business day.</p>
     </div></div>
@@ -1039,7 +1041,9 @@ button.hamburger{background:none;border:none;color:inherit;font:inherit;cursor:p
             </select>
           </div>
           <div class="fg"><label for="f-message">Message</label><textarea placeholder="Tell us about your project..." id="f-message"></textarea></div>
-          <button class="btn btn-red fsub" onclick="submitForm(this)">Send Message →</button>
+          <div class="fg"><label for="estimate-time-2">Best time to contact you (optional)</label><input type="text" id="estimate-time-2" maxlength="120" placeholder="e.g. Weekdays after 4 PM"/></div>
+      <div hidden><label>Leave empty <input name="bot-field" autocomplete="off" tabindex="-1"/></label></div>
+      <button class="btn btn-red fsub" onclick="submitForm(this)">Send Message →</button>
         </div></div>
     </div>
   </div>
@@ -1272,86 +1276,6 @@ button.hamburger{background:none;border:none;color:inherit;font:inherit;cursor:p
   document.querySelectorAll('.rev').forEach(r=>obs.observe(r));
 
   // Form
-  function submitForm(btn){
-    var box = leadFormBox(btn);
-    var fields = {};
-    box.querySelectorAll('.fg').forEach(function(g){
-      var lab = g.querySelector('label');
-      var el  = g.querySelector('input,select,textarea');
-      if (!lab || !el) return;
-      fields[lab.textContent.trim()] = (el.value || '').trim();
-    });
-    function find(re){
-      var k = Object.keys(fields).filter(function(k){ return re.test(k); })[0];
-      return k ? fields[k] : '';
-    }
-    var first = find(/first/i), last = find(/last/i);
-    var phone = find(/phone/i), email = find(/e-?mail/i);
-    if (!first && !last){ alert('Please enter your name so we know who to contact.'); return; }
-    if (!phone && !email){ alert('Please add a phone number or email so we can reach you.'); return; }
-
-    var label = btn ? btn.textContent : '';
-    if (btn){ btn.disabled = true; btn.textContent = 'Sending...'; }
-
-    var payload = {
-      firstName: first,
-      lastName: last,
-      name: (first + ' ' + last).trim(),
-      phone: phone,
-      email: email,
-      city_zip: find(/city|zip|postal/i) || (box.dataset ? box.dataset.serviceCity || '' : ''),
-      service: find(/service|coating system/i),
-      sqft: find(/square|sq ?ft|footage|garage size/i),
-      notes: find(/detail|project|message|tell us|floor condition/i),
-      source: 'Shipp-Mates Epoxy of the Ozarks Website Quote Form',
-      page: window.location.href,
-      page_title: document.title,
-      all_fields: fields
-    };
-
-    sendLead(payload).then(function(sent){
-      if (btn){ btn.disabled = false; btn.textContent = label; }
-      if (sent){
-        alert("Thank you! We'll be in touch within 1 business day.\n\nFor immediate help call 417-255-6890");
-      } else {
-        alert("We couldn't send your request. Please call 417-255-6890 or email shippmatesepoxy@gmail.com.");
-      }
-    });
-  }
-
-  function leadFormBox(btn){
-    var el = btn;
-    while (el && el !== document.body){
-      if (el.querySelectorAll && el.querySelectorAll('.fg').length >= 3) return el;
-      el = el.parentElement;
-    }
-    return document.body;
-  }
-
-  var LEAD_WEBHOOK_URL = 'https://services.leadconnectorhq.com/hooks/T8pqPmxbWrTDWfYiPoM4/webhook-trigger/1c87b78f-c8d0-424b-ae73-ca2810e3ede7';
-
-  function sendLead(payload){
-    var body = JSON.stringify(payload);
-    function attempt(n){
-      return fetch(LEAD_WEBHOOK_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: body,
-        keepalive: true
-      }).then(function(res){
-        if (res.ok) return true;
-        console.error('Lead webhook responded ' + res.status);
-        return n < 2 ? attempt(n + 1) : beacon();
-      }).catch(function(err){
-        console.error('Lead webhook attempt ' + n + ' failed:', err);
-        return n < 2 ? attempt(n + 1) : beacon();
-      });
-    }
-    // A queued beacon cannot confirm delivery. Keep the form available
-    // for retry unless the webhook actually acknowledges the request.
-    function beacon(){ return false; }
-    return attempt(1);
-  }
 
   // Keyboard support for click-only widgets (Enter / Space activate, same as a button).
   document.addEventListener('keydown', function(e){

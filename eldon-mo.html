@@ -110,7 +110,6 @@
 li{min-width:0}
 .prose ul li,.cov-list li,ul li{overflow-wrap:anywhere}
 nav{padding:0 18px}.nav-links{display:none}.hamburger{display:flex}.sec{padding:50px 18px}.topbar{display:none}.sticky-mob{display:flex}body{padding-bottom:70px}.gallery-grid{grid-template-columns:1fr}.services-grid{grid-template-columns:1fr}.frow{grid-template-columns:1fr}.footer-bot{flex-direction:column;text-align:center}}
-  
 .nav-links li.areas-drop{position:relative}
 .nav-links li.areas-drop>a{cursor:pointer}
 .nav-links li.areas-drop .caret{margin-left:4px;display:inline-block}
@@ -161,6 +160,7 @@ button.hamburger{background:none;border:none;color:inherit;font:inherit;cursor:p
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://shippmatesepoxy.com/"},{"@type":"ListItem","position":2,"name":"Service Areas","item":"https://shippmatesepoxy.com/contact.html"},{"@type":"ListItem","position":3,"name":"Eldon, MO","item":"https://shippmatesepoxy.com/eldon-mo.html"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Do you serve Eldon, MO?","acceptedAnswer":{"@type":"Answer","text":"Yes — Eldon is within our 75-mile service radius from Osage Beach, MO. We serve all of the Lake of the Ozarks including Eldon and the surrounding communities of Osage Beach, Village of Four Seasons, Gravois Mills, Sunrise Beach, Tuscumbia."}},{"@type":"Question","name":"How long does a garage floor installation take in Eldon?","acceptedAnswer":{"@type":"Answer","text":"Most Eldon garage floor installations are completed in a single day. Walk on it after 24 hours and drive on it after 48 hours thanks to our fast-curing polyaspartic system."}},{"@type":"Question","name":"How much does an epoxy garage floor cost in Eldon, MO?","acceptedAnswer":{"@type":"Answer","text":"Pricing depends on your floor area, concrete condition and selected finish. Use our Instant Price Calculator for your project estimate, then confirm the final scope with an on-site quote."}},{"@type":"Question","name":"Is there a travel charge for Eldon installations?","acceptedAnswer":{"@type":"Answer","text":"Eldon is within our standard 75-mile service area with no travel surcharge. We treat Eldon customers the same as our Osage Beach customers — same pricing, same quality, same crew."}},{"@type":"Question","name":"What is the warranty on floor coatings in Eldon?","acceptedAnswer":{"@type":"Answer","text":"Every install in Eldon — just like every install we do anywhere — is backed by our 15-year written warranty; see the published terms for surface-specific coverage. Coverage details vary by surface and are provided in writing."}}]}</script>
 <link rel="stylesheet" href="/floor-guide.css"/>
+<script defer src="/estimate-request.js"></script>
 </head>
 <body>
 <div class="topbar">
@@ -216,6 +216,8 @@ button.hamburger{background:none;border:none;color:inherit;font:inherit;cursor:p
       <div class="fg"><label for="f-email">Email</label><input type="email" placeholder="you@email.com" id="f-email"/></div>
       <div class="fg"><label for="f-service">Service</label><select id="f-service"><option value="">Select...</option><option>Garage Floor</option><option>Basement/ManCave</option><option>Metallic Epoxy</option><option>Acid Staining</option><option>Patio/Outdoor</option><option>Commercial</option><option>Other</option></select></div>
       <div class="fg"><label for="f-project-details">Project Details</label><textarea placeholder="Tell us about your floor..." id="f-project-details"></textarea></div>
+      <div class="fg"><label for="estimate-time-1">Best time to contact you (optional)</label><input type="text" id="estimate-time-1" maxlength="120" placeholder="e.g. Weekdays after 4 PM"/></div>
+      <div hidden><label>Leave empty <input name="bot-field" autocomplete="off" tabindex="-1"/></label></div>
       <button class="btn btn-red fsub" onclick="submitForm(this)">Submit Quote Request →</button>
       <p class="fnote">🔒 Private. No spam. Response same day.</p>
     </div></div>
@@ -354,86 +356,6 @@ button.hamburger{background:none;border:none;color:inherit;font:inherit;cursor:p
   document.querySelectorAll(".fq").forEach(q=>{q.addEventListener("click",()=>{const item=q.closest(".fi"),open=item.classList.contains("open");document.querySelectorAll(".fi").forEach(i=>i.classList.remove("open"));if(!open)item.classList.add("open");});});
   const obs=new IntersectionObserver(e=>{e.forEach(x=>{if(x.isIntersecting){x.target.classList.add("vis");obs.unobserve(x.target);}});},{threshold:0.08});
   document.querySelectorAll(".rev").forEach(r=>obs.observe(r));
-  function submitForm(btn){
-    var box = leadFormBox(btn);
-    var fields = {};
-    box.querySelectorAll('.fg').forEach(function(g){
-      var lab = g.querySelector('label');
-      var el  = g.querySelector('input,select,textarea');
-      if (!lab || !el) return;
-      fields[lab.textContent.trim()] = (el.value || '').trim();
-    });
-    function find(re){
-      var k = Object.keys(fields).filter(function(k){ return re.test(k); })[0];
-      return k ? fields[k] : '';
-    }
-    var first = find(/first/i), last = find(/last/i);
-    var phone = find(/phone/i), email = find(/e-?mail/i);
-    if (!first && !last){ alert('Please enter your name so we know who to contact.'); return; }
-    if (!phone && !email){ alert('Please add a phone number or email so we can reach you.'); return; }
-
-    var label = btn ? btn.textContent : '';
-    if (btn){ btn.disabled = true; btn.textContent = 'Sending...'; }
-
-    var payload = {
-      firstName: first,
-      lastName: last,
-      name: (first + ' ' + last).trim(),
-      phone: phone,
-      email: email,
-      city_zip: find(/city|zip|postal/i) || (box.dataset ? box.dataset.serviceCity || '' : ''),
-      service: find(/service|coating system/i),
-      sqft: find(/square|sq ?ft|footage|garage size/i),
-      notes: find(/detail|project|message|tell us|floor condition/i),
-      source: 'Shipp-Mates Epoxy of the Ozarks Website Quote Form',
-      page: window.location.href,
-      page_title: document.title,
-      all_fields: fields
-    };
-
-    sendLead(payload).then(function(sent){
-      if (btn){ btn.disabled = false; btn.textContent = label; }
-      if (sent){
-        alert("Thank you! We'll be in touch within 1 business day.\n\nFor immediate help call 417-255-6890");
-      } else {
-        alert("We couldn't send your request. Please call 417-255-6890 or email shippmatesepoxy@gmail.com.");
-      }
-    });
-  }
-
-  function leadFormBox(btn){
-    var el = btn;
-    while (el && el !== document.body){
-      if (el.querySelectorAll && el.querySelectorAll('.fg').length >= 3) return el;
-      el = el.parentElement;
-    }
-    return document.body;
-  }
-
-  var LEAD_WEBHOOK_URL = 'https://services.leadconnectorhq.com/hooks/T8pqPmxbWrTDWfYiPoM4/webhook-trigger/1c87b78f-c8d0-424b-ae73-ca2810e3ede7';
-
-  function sendLead(payload){
-    var body = JSON.stringify(payload);
-    function attempt(n){
-      return fetch(LEAD_WEBHOOK_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: body,
-        keepalive: true
-      }).then(function(res){
-        if (res.ok) return true;
-        console.error('Lead webhook responded ' + res.status);
-        return n < 2 ? attempt(n + 1) : beacon();
-      }).catch(function(err){
-        console.error('Lead webhook attempt ' + n + ' failed:', err);
-        return n < 2 ? attempt(n + 1) : beacon();
-      });
-    }
-    // A queued beacon cannot confirm delivery. Keep the form available
-    // for retry unless the webhook actually acknowledges the request.
-    function beacon(){ return false; }
-    return attempt(1);
-  }
 
   // Keyboard support for click-only widgets (Enter / Space activate, same as a button).
   document.addEventListener('keydown', function(e){

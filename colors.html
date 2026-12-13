@@ -160,7 +160,6 @@ li{min-width:0}
 .prose ul li,.cov-list li,ul li{overflow-wrap:anywhere}
 nav{padding:0 18px}.nav-links{display:none}.hamburger{display:flex}.topbar{display:none}.sticky-mob{display:flex}body{padding-bottom:70px}.sec{padding:50px 18px}.page-hero{padding:44px 18px}.colors-grid{grid-template-columns:repeat(3,1fr)}.picker-grid{grid-template-columns:repeat(3,1fr)}.installed-grid{grid-template-columns:1fr}.frow{grid-template-columns:1fr}.footer-bot{flex-direction:column;text-align:center}.request-section{padding:52px 18px}
     .layer-grid{grid-template-columns:1fr!important}}
-  
 .nav-links li.areas-drop{position:relative}
 .nav-links li.areas-drop>a{cursor:pointer}
 .nav-links li.areas-drop .caret{margin-left:4px;display:inline-block}
@@ -208,6 +207,7 @@ button.hamburger{background:none;border:none;color:inherit;font:inherit;cursor:p
 @media(min-width:901px) and (max-width:1200px){.nav-links{gap:12px;font-size:12px}nav{padding-left:18px;padding-right:18px}}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://shippmatesepoxy.com/"},{"@type":"ListItem","position":2,"name":"Colors","item":"https://shippmatesepoxy.com/colors.html"}]}</script>
+<script defer src="/estimate-request.js"></script>
 </head>
 <body>
 
@@ -829,7 +829,9 @@ button.hamburger{background:none;border:none;color:inherit;font:inherit;cursor:p
           <label for="reqNotes">Any other notes or questions?</label>
           <textarea id="reqNotes" placeholder="Optional — tell us anything else about your project..."></textarea>
         </div>
-        <button class="form-submit" id="reqSubmitBtn" onclick="submitPhotoRequest()">
+        <div class="fg"><label for="estimate-time-1">Best time to contact you (optional)</label><input type="text" id="estimate-time-1" maxlength="120" placeholder="e.g. Weekdays after 4 PM"/></div>
+      <div hidden><label>Leave empty <input name="bot-field" autocomplete="off" tabindex="-1"/></label></div>
+      <button class="form-submit" id="reqSubmitBtn" onclick="submitPhotoRequest()">
           📸 Send Me Project Photos for <span id="submitColorName">This Color</span>
         </button>
         <p class="form-note">We'll reply with real project photos within 1 business day. No pressure, no obligation.</p>
@@ -929,7 +931,7 @@ button.hamburger{background:none;border:none;color:inherit;font:inherit;cursor:p
   }
 
   // ── SUBMIT PHOTO REQUEST ──────────────────────────────────────────────────
-  function submitPhotoRequest() {
+  async function submitPhotoRequest() {
     var first = document.getElementById('reqFirst').value.trim();
     var last = document.getElementById('reqLast').value.trim();
     var phone = document.getElementById('reqPhone').value.trim();
@@ -948,6 +950,7 @@ button.hamburger{background:none;border:none;color:inherit;font:inherit;cursor:p
     }
 
     var btn = document.getElementById('reqSubmitBtn');
+    const originalLabel = btn.textContent;
     btn.disabled = true;
     btn.textContent = 'Sending...';
 
@@ -968,24 +971,22 @@ button.hamburger{background:none;border:none;color:inherit;font:inherit;cursor:p
       space_type: space,
       notes: notes,
       page: window.location.href,
-      request_type: 'Project Photos by Color'
+      request_type: 'Project Photos by Color',
+      'bot-field': document.querySelector('#requestForm [name=bot-field]').value,
+      best_time_to_contact: document.getElementById('estimate-time-1').value.trim(),
+      page_title: document.title
     };
 
-    var WEBHOOK_URL = 'https://services.leadconnectorhq.com/hooks/T8pqPmxbWrTDWfYiPoM4/webhook-trigger/1c87b78f-c8d0-424b-ae73-ca2810e3ede7';
-    if (WEBHOOK_URL) {
-      fetch(WEBHOOK_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      }).catch(function(e) { console.error('Webhook error:', e); });
+    const sent = await sendEstimate(payload);
+    btn.disabled = false;
+    btn.textContent = originalLabel;
+    if (!sent) {
+      alert("We couldn't send your photo request. Please try again or call 417-255-6890.");
+      return;
     }
-
-    setTimeout(function() {
-      document.getElementById('requestForm').style.display = 'none';
-      document.getElementById('successColorName').textContent = pickedName + (isHybrid ? ' (Hybrid Flake)' : '');
-      document.getElementById('successMsg').classList.add('show');
-      btn.disabled = false;
-    }, 600);
+    document.getElementById('requestForm').style.display = 'none';
+    document.getElementById('successColorName').textContent = pickedName + (isHybrid ? ' (Hybrid Flake)' : '');
+    document.getElementById('successMsg').classList.add('show');
   }
 
   // Keyboard support for click-only widgets (Enter / Space activate, same as a button).
